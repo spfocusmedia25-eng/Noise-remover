@@ -5,6 +5,12 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unpack
+        run: |
+          for z in *.zip; do unzip -o "$z"; done
+          if [ -f NoiseRemover.zip ]; then unzip -o NoiseRemover.zip; fi
+          SRC=$(dirname "$(find . -name CMakeLists.txt -not -path './__MACOSX/*' | head -1)")
+          if [ "$SRC" != "." ]; then cp -R "$SRC"/. .; fi
       - name: Build
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
