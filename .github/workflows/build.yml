@@ -1,0 +1,25 @@
+name: Build Mac installer
+on: [push, workflow_dispatch]
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build --config Release -j 3
+      - name: Package
+        run: |
+          A="build/NoiseRemover_artefacts/Release"
+          mkdir -p "root/Library/Audio/Plug-Ins/VST3" "root/Library/Audio/Plug-Ins/Components" dmg
+          cp -R "$A/VST3/Noise Remover.vst3" root/Library/Audio/Plug-Ins/VST3/
+          cp -R "$A/AU/Noise Remover.component" root/Library/Audio/Plug-Ins/Components/
+          codesign --force --deep -s - "root/Library/Audio/Plug-Ins/VST3/Noise Remover.vst3"
+          codesign --force --deep -s - "root/Library/Audio/Plug-Ins/Components/Noise Remover.component"
+          pkgbuild --root root --identifier local.noiseremover --version 1.0.0 --install-location / "dmg/Install Noise Remover.pkg"
+          hdiutil create -volname "Noise Remover" -srcfolder dmg -ov -format UDZO NoiseRemover.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoiseRemover-dmg
+          path: NoiseRemover.dmg
